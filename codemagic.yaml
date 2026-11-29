@@ -1,0 +1,65 @@
+# Construction de l'app iOS dans le nuage (Codemagic) : aucun Mac nécessaire.
+# Mode d'emploi pas à pas : docs/CLOUD-BUILD.md
+# Résultat : un build envoyé tout seul à TestFlight (testez-le ensuite sur votre iPhone avec l'app TestFlight).
+workflows:
+  ios-testflight:
+    name: Tarikh iOS (TestFlight)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      # Nom donné à votre clé App Store Connect dans Codemagic : Teams > Personal account > Integrations.
+      app_store_connect: tarikh-asc
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.bourchadarayane.tarikh
+      groups:
+        # Groupe de variables créé dans Codemagic (voir docs/CLOUD-BUILD.md) : REVENUECAT_IOS_PUBLIC_KEY, PUSH_ENABLED, ONESIGNAL_APP_ID.
+        # Le groupe peut être vide au début.
+        - tarikh_public
+      vars:
+        XCODE_WORKSPACE: ios/App/App.xcworkspace
+        XCODE_SCHEME: App
+      node: 22
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events: []   # lancement à la main uniquement : bouton « Start new build »
+    scripts:
+      - name: Installer les dépendances
+        script: npm ci --no-audit --no-fund
+      - name: Configuration publique (aucun secret)
+        script: |
+          node scripts/pull-public-config.mjs
+          # Les valeurs du groupe « tarikh_public » complètent ou remplacent celles du site.
+          for k in REVENUECAT_IOS_PUBLIC_KEY ONESIGNAL_APP_ID PUSH_ENABLED; do
+            v="$(printenv "$k" || true)"
+            if [ -n "$v" ]; then
+              grep -v "^$k=" .env.local > .env.local.tmp || true
+              echo "$k=$v" >> .env.local.tmp
+              mv .env.local.tmp .env.local
+            fi
+          done
+      - name: Construire l'application web et le projet iOS
+        script: |
+          npm run build
+          node scripts/configure-ios.mjs
+          npx cap sync ios
+      - name: Numéro de build
+        script: |
+          # TestFlight exige un numéro de build qui augmente à chaque envoi : on utilise celui de Codemagic.
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [^;]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
+      - name: Signature (certificat et profil créés automatiquement)
+        script: xcode-project use-profiles
+      - name: Fabriquer l'app (.ipa)
+        script: |
+          xcode-project build-ipa \
+            --workspace "$CM_BUILD_DIR/$XCODE_WORKSPACE" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

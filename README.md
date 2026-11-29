@@ -28,7 +28,11 @@ npm test
 npm run test:e2e
 ```
 
-## iOS (sur un Mac)
+## iOS
+
+Sans Mac récent : build dans le nuage avec Codemagic, voir [`docs/CLOUD-BUILD.md`](docs/CLOUD-BUILD.md).
+
+### Sur un Mac récent
 
 Guide pas à pas pour débutant : [`docs/MAC.md`](docs/MAC.md). En une commande :
 

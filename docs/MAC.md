@@ -1,5 +1,7 @@
 # Construire l'application iOS sur votre Mac — guide pour débutant
 
+> **Votre MacBook Air 2015 ne convient pas** : il ne peut pas installer un macOS assez récent pour le Xcode qu'Apple exige. Utilisez plutôt le build dans le nuage : [`docs/CLOUD-BUILD.md`](CLOUD-BUILD.md). Ce guide-ci sert si vous empruntez ou louez un Mac récent.
+
 Vous travaillez sur Windows, mais l'application iPhone ne peut se fabriquer que sur un Mac. Ce guide vous mène de « Mac neuf » à « application sur mon iPhone », puis à TestFlight et à l'App Store. Comptez une heure pour la première fois (le plus long est le téléchargement de Xcode).
 
 **Ce dont vous avez besoin**
