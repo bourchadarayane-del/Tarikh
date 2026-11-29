@@ -14,7 +14,7 @@ Trois choses importantes à savoir tout de suite :
 
 1. **Le dépôt GitHub était vide.** Il ne contenait qu'un `README.md` : ni `api/generate.js`, ni le fichier `apiii`, ni `tarikh-complete.html`. Ils n'ont probablement jamais été envoyés sur GitHub. J'ai donc tout construit à partir de votre cahier des charges, sans maquette. Si vous retrouvez ces fichiers sur votre Mac, gardez-les de côté : ils ne sont plus nécessaires.
 2. **Il n'y avait pas de fichier `.env.local`**, donc aucune clé. Je n'ai pu appeler ni Anthropic, ni Stripe, ni Supabase. Conséquences : les contenus Premium ont été rédigés et relus ici (pas générés par votre clé), et tout ce qui dépend de vos comptes a été testé avec des faux serveurs. Les vrais branchements restent à vérifier une fois vos clés en place.
-3. **Le projet iOS n'a pas été compilé.** Cet environnement est sous Linux : Xcode n'existe pas ici. Le projet Xcode est généré et configuré, le script `scripts/build-ios.sh` fait le build sur votre Mac. C'est le principal point non vérifié.
+3. **Le projet iOS compile (vérifié le 29 novembre).** Un test gratuit sur un Mac prêté par GitHub (`.github/workflows/ios-build.yml`, sans compte Apple) construit l'app pour le simulateur puis pour un vrai iPhone : `BUILD SUCCEEDED` dans les deux cas. Ce test a révélé et fait corriger un vrai défaut : le plugin d'achats RevenueCat 15.0.0 dépendait d'une bibliothèque Apple absente du registre CocoaPods, il est maintenant fixé à la version 14.2.0. **Pas encore vérifié** : la signature, l'archive pour TestFlight, et le comportement réel sur un iPhone (boussole, notifications, achats).
 
 ### Ce qui a été réellement vérifié ici
 
@@ -24,6 +24,7 @@ Trois choses importantes à savoir tout de suite :
 | `npm test` (syntaxe, traductions, secrets, 27 tests, SQL) | 27 tests réussis sur 27 |
 | `npm run test:e2e` (appli pilotée dans Chromium) | 37 étapes réussies sur 37, aucune erreur console |
 | Parcours d'achat et de compte, serveurs simulés (connexion par code, paiement Stripe avec essai 7 jours, retour de Stripe, suppression du compte, jeton expiré) | 5 parcours sur 5 |
+| **Compilation iOS** (GitHub Actions, Mac prêté, sans compte Apple) : simulateur puis vrai iPhone sans signature | `BUILD SUCCEEDED` ×2 |
 | Mode iOS simulé : aucun mot « Stripe » ou « carte », aucun appel de paiement, « Gérer l'abonnement » ouvre les réglages Apple | 2 parcours sur 2 |
 | Schéma SQL + données + règles de sécurité sur un vrai Postgres 16 local | OK, exécuté deux fois (idempotent) |
 | Qibla : Paris 119°, Jakarta 295°, New York 58° | OK |
@@ -36,7 +37,7 @@ Trois choses importantes à savoir tout de suite :
 
 | Point | Pourquoi | Comment le vérifier |
 |---|---|---|
-| Compilation iOS | Pas de Xcode sous Linux | `./scripts/build-ios.sh` sur votre Mac |
+| Comportement sur un vrai iPhone, signature et archive TestFlight | Pas d'iPhone ni de compte Apple ici | Build dans le nuage `docs/CLOUD-BUILD.md`, puis TestFlight |
 | Achat réel Apple / RevenueCat | Pas de compte ni de clé | `appstore/iap-setup.md`, partie C |
 | Paiement Stripe réel | Pas de clé | Partie 5-c ci-dessous |
 | Génération IA réelle | Pas de clé Anthropic | Partie 5-d : lancer `/api/generate` une fois |
@@ -379,7 +380,7 @@ Ce qui vous revient sur un abonnement iOS à 4,99 € : environ 3,50 € après 
 
 ## 9. Limites connues
 
-- **iOS jamais compilé ici** (voir partie 1).
+- **iOS** : la compilation est vérifiée, pas le comportement sur un iPhone (voir partie 1).
 - **Histoires générées par IA** : le second contrôle réduit le risque d'erreur sans le supprimer. La mention figure sous chaque histoire et dans « À propos ». Relisez les premières histoires publiées.
 - **Traductions arabe et ourdou** : rédigées avec soin mais non relues par un locuteur natif. Faites-les relire avant une promotion dans ces pays.
 - **Urdu** : la police Nastaliq est chargée à la demande (160 Ko) ; le premier affichage peut prendre une seconde en réseau lent.

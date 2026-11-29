@@ -55,6 +55,10 @@ Même procédure que `appstore/checklist-soumission.md`, à partir de la partie 
 
 ---
 
+## Déjà vérifié (gratuit, sans compte Apple)
+
+Un test sur un Mac prêté par GitHub (`.github/workflows/ios-build.yml`) a compilé l'app pour le simulateur et pour un vrai iPhone : `BUILD SUCCEEDED` deux fois. Vous pouvez le relancer vous-même : dépôt GitHub > onglet **Actions** > **Compilation iOS** > **Run workflow**. Il a aussi trouvé et fait corriger un défaut (plugin RevenueCat 15.0.0 incompatible avec le registre CocoaPods, fixé à 14.2.0). Ce que ce test ne couvre pas : la signature, l'archive TestFlight et le comportement réel sur un iPhone.
+
 ## Ce que je n'ai pas pu vérifier
 
 Je n'ai accès ni à Codemagic ni à un Mac : la configuration `codemagic.yaml` suit la documentation du service mais **n'a jamais été exécutée**. Le premier build peut échouer sur un détail (nom de l'intégration, identifiant d'app, version de Xcode…). C'est normal et rapide à corriger si vous m'envoyez le message d'erreur.
