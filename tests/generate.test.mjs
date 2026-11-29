@@ -26,6 +26,10 @@ test('parseJson / validateStory / slugify', () => {
   assert.throws(() => validateStory({ title: 'x' }));
   assert.throws(() => validateStory({ ...JSON.parse(draft()), story: 'too short' }, { canonical: true }));
   assert.throws(() => validateStory({ ...JSON.parse(draft()), story: body + ' <b>x</b>' }, { canonical: true }));
+  // Un chevron isolé est du texte normal ; le gras Markdown et les titres # sont refusés.
+  assert.doesNotThrow(() => validateStory({ ...JSON.parse(draft()), story: body + ' It lasted <10 days and the ratio was 3 > 2.' }, { canonical: true }));
+  assert.throws(() => validateStory({ ...JSON.parse(draft()), story: body + ' **bold**' }, { canonical: true }), /markup/);
+  assert.throws(() => validateStory({ ...JSON.parse(draft()), story: '# Title\n' + body }, { canonical: true }), /markup/);
   assert.equal(slugify('Fāṭima al-Fihrī & Qarawiyyin!'), 'fatima-al-fihri-qarawiyyin');
 });
 
