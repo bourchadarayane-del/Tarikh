@@ -52,8 +52,21 @@ jobs:
       - name: Configurer le projet iOS
         run: node scripts/configure-ios.mjs
 
-      - name: Synchroniser Capacitor (installe les Pods)
-        run: npx cap sync ios
+      - name: Espace disque disponible
+        run: df -h / | tail -2
+
+      - name: Synchroniser Capacitor (installe les Pods, avec nouveaux essais)
+        run: |
+          # Le téléchargement des Pods échoue parfois pour une raison ponctuelle (erreur d'écriture, réseau) : on réessaie.
+          ok=0
+          for i in 1 2 3; do
+            if npx cap sync ios; then ok=1; break; fi
+            echo "Essai $i échoué, nettoyage du cache CocoaPods puis nouvel essai."
+            rm -rf "$HOME/Library/Caches/CocoaPods" ios/App/Pods ios/App/Podfile.lock
+            df -h / | tail -1
+            sleep 15
+          done
+          [ "$ok" = "1" ]
 
       - name: Compiler pour le simulateur iPhone
         run: |
