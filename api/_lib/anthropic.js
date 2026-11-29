@@ -55,7 +55,8 @@ export function validateStory(s, { canonical = false } = {}) {
     if (n < 300 || n > 560) throw new Error(`invalid_story:length_${n}`);
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s.topic_key || '')) throw new Error('invalid_story:topic_key');
   }
-  if (/[<>]|\*\*|^#/m.test(s.story)) throw new Error('invalid_story:markup');
+  // Seules la mise en forme réelle (gras Markdown, titres #, balises HTML) est refusée : un « < » ou « > » isolé est du texte normal.
+  if (/\*\*|^#{1,6}\s|<\/?[a-zA-Z][^>]*>/m.test(s.story)) throw new Error('invalid_story:markup');
   return { title: s.title.trim(), era: s.era.trim(), period: s.period.trim(), teaser: s.teaser.trim(), story: s.story.trim(), lesson: s.lesson.trim() };
 }
 
@@ -81,7 +82,9 @@ Choose a subject that is NOT in this list of already-published topic keys (and n
 ${avoid.slice(0, 500).join(', ') || '(none yet)'}
 
 Return ONLY one JSON object, no other text:
-{"topic_key":"lowercase-ascii-slug-naming-the-subject","title":"max 60 characters","era":"e.g. 9th century","period":"e.g. Abbasid Caliphate","teaser":"1-2 sentences that make one want to read","story":"350-450 words in 5-6 paragraphs separated by \\n\\n, told like a gripping story","lesson":"1-2 sentences, universal and practical, earned by the story","claims":["every factual claim of the story, one per item"]}`,
+{"topic_key":"lowercase-ascii-slug-naming-the-subject","title":"max 60 characters","era":"e.g. 9th century","period":"e.g. Abbasid Caliphate","teaser":"1-2 sentences that make one want to read","story":"350-450 words in 5-6 paragraphs separated by \\n\\n, told like a gripping story","lesson":"1-2 sentences, universal and practical, earned by the story","claims":["every factual claim of the story, one per item"]}
+
+Every key above is mandatory and must be a non-empty string (claims: a non-empty array). Do not add relationships (family ties, teachers, successors), titles, ranks or dates you are not certain of. Do not name any modern historian or author as a character of the story.`,
   });
   const raw = parseJson(text);
   return { ...validateStory(raw, { canonical: true }), topic_key: raw.topic_key, category, claims: Array.isArray(raw.claims) ? raw.claims.map(String) : [] };
