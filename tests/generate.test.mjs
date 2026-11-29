@@ -71,3 +71,26 @@ test('Rappel du jour : même hadith que l\'application pour une date donnée', a
   assert.equal(rows[0].hadith_id, pool[dayNumber('2026-12-01') % pool.length].id);
   assert.ok(rows.every((r) => r.text && r.source && r.arabic));
 });
+
+test('Délai : sans temps restant, aucun appel à l\'IA et repli immédiat sur la bibliothèque', async () => {
+  const db = fakeDb();
+  process.env.ANTHROPIC_KEY = 'test-key-not-real';
+  let calls = 0;
+  const call = async () => { calls++; return '{}'; };
+  await assert.rejects(generateDailyStory({ category: 'battles', call, deadline: Date.now() + 1000 }), /no_time_left/);
+  const r = await ensureDay('2026-12-10', { db, call, deadline: Date.now() + 1000 });
+  assert.equal(calls, 0); assert.equal(r.story, 'seed'); assert.equal(db.state.stories.filter((x) => x.date === '2026-12-10').length, 6);
+  delete process.env.ANTHROPIC_KEY;
+});
+
+test('runDaily : day=today ne traite que le jour courant, day=tomorrow que le lendemain', async () => {
+  const { runDaily } = await import('../api/_lib/daily.js');
+  delete process.env.ANTHROPIC_KEY;
+  const db = fakeDb();
+  const now = new Date('2026-12-20T03:00:00Z');
+  const a = await runDaily({ db, now, day: 'today', notify: null });
+  assert.deepEqual(a.days.map((d) => d.date), ['2026-12-20']);
+  const b = await runDaily({ db, now, day: 'tomorrow', notify: null });
+  assert.deepEqual(b.days.map((d) => d.date), ['2026-12-21']);
+  assert.equal(db.state.stories.length, 12); assert.equal(new Set(db.state.stories.map((s) => s.topic_key)).size, 2);
+});

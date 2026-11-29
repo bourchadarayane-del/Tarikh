@@ -31,7 +31,7 @@ function seedStory(used, seeds = SEEDS) {
   return { topic_key: pick.topic_key, category: pick.category, stories, origin: 'seed' };
 }
 
-export async function ensureDay(date, { db, call = callClaude, seeds = SEEDS, pool = hadiths, log = [] } = {}) {
+export async function ensureDay(date, { db, call = callClaude, seeds = SEEDS, pool = hadiths, log = [], deadline = null } = {}) {
   const out = { date, story: 'exists', reminder: 'exists' };
   if ((await db.remindersOn(date)).length < LANGS.length) { await db.saveReminders(reminderRows(date, pool)); out.reminder = 'created'; }
   const existing = await db.storiesOn(date);
@@ -44,7 +44,7 @@ export async function ensureDay(date, { db, call = callClaude, seeds = SEEDS, po
   const category = CATEGORIES[((dayNumber(date) % CATEGORIES.length) + CATEGORIES.length) % CATEGORIES.length];
   let result = null;
   if (process.env.ANTHROPIC_KEY) {
-    try { result = { ...(await generateDailyStory({ category, usedTopics: avoidForAi, call })), origin: 'ai' }; }
+    try { result = { ...(await generateDailyStory({ category, usedTopics: avoidForAi, call, deadline })), origin: 'ai' }; }
     catch (err) { log.push(`${date}: ${err.message}`); }
   } else log.push(`${date}: ANTHROPIC_KEY absent, histoire de la bibliothèque`);
   if (!result) result = seedStory(used, seeds);
@@ -57,11 +57,19 @@ export async function ensureDay(date, { db, call = callClaude, seeds = SEEDS, po
   return out;
 }
 
-export async function runDaily({ db, now = new Date(), call, notify, dates } = {}) {
+// `day` : 'today', 'tomorrow' ou 'both'. `budgetMs` : temps total disponible (la fonction serveur est limitée à 300 s).
+export async function runDaily({ db, now = new Date(), call, notify, dates, day = 'both', budgetMs = 255_000 } = {}) {
   const today = isoDate(now);
   const log = [];
   const days = [];
-  for (const date of dates || [today, addDaysIso(today, 1)]) days.push(await ensureDay(date, { db, call, log }));
+  const deadline = Date.now() + budgetMs;
+  const wanted = dates || (day === 'today' ? [today] : day === 'tomorrow' ? [addDaysIso(today, 1)] : [today, addDaysIso(today, 1)]);
+  for (const date of wanted) {
+    const t0 = Date.now();
+    const r = await ensureDay(date, { db, call, log, deadline });
+    console.log(`[daily] ${date} : histoire ${r.story}, rappel ${r.reminder} (${Math.round((Date.now() - t0) / 1000)} s)`);
+    days.push(r);
+  }
   let push = { skipped: 'already_sent_or_disabled' };
   const run = await db.cronRun(today);
   if (notify && !run?.notified_at && days.every((d) => d.story !== 'failed')) {

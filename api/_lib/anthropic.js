@@ -122,11 +122,15 @@ ${JSON.stringify({ title: story.title, era: story.era, period: story.period, tea
 }
 
 // Renvoie { topic_key, category, stories: { fr: {...}, en: {...}, ... }, attempts } ou lève une erreur après 3 essais.
-export async function generateDailyStory({ category, usedTopics = [], call = callClaude, attempts = 3 } = {}) {
+// `deadline` (ms epoch) : on ne commence pas un essai s'il ne reste pas assez de temps pour le terminer (un essai complet,
+// avec contrôle et 5 traductions, prend environ 100 secondes) : la fonction serveur est limitée à 300 secondes.
+export const ATTEMPT_MS = 110_000;
+export async function generateDailyStory({ category, usedTopics = [], call = callClaude, attempts = 3, deadline = null } = {}) {
   const used = new Set(usedTopics);
   const avoid = [...used];
   const errors = [];
   for (let i = 1; i <= attempts; i++) {
+    if (deadline && Date.now() + ATTEMPT_MS > deadline) { errors.push(`#${i} no_time_left`); break; }
     try {
       const en = await draft({ category, avoid, call });
       const key = slugify(en.topic_key);
