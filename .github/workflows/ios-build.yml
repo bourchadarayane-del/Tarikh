@@ -43,7 +43,8 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Configuration publique du site (sans secret)
-        run: node scripts/pull-public-config.mjs || echo "Site injoignable : build avec les contenus embarqués seulement."
+        run: |
+          node scripts/pull-public-config.mjs || echo "Site injoignable, build avec les contenus embarques seulement."
 
       - name: Construire l'application web
         run: npm run build
