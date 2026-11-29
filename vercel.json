@@ -4,8 +4,8 @@
   "outputDirectory": "www",
   "cleanUrls": true,
   "crons": [
-    { "path": "/api/cron-daily", "schedule": "0 8 * * *" },
-    { "path": "/api/cron-daily?rescue=1", "schedule": "0 14 * * *" }
+    { "path": "/api/cron-daily?day=today", "schedule": "0 2 * * *" },
+    { "path": "/api/cron-daily?day=tomorrow", "schedule": "0 10 * * *" }
   ],
   "functions": {
     "api/cron-daily.js": { "maxDuration": 300 },
