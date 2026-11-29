@@ -8,7 +8,7 @@
 - Base Supabase `tarikh` installée, **serveur connecté à la base** (clé `service_role` reconnue, projet correct).
 - **Génération de l'histoire du jour prête** : clé Anthropic et `CRON_SECRET` en place. Le cron tourne tout seul chaque jour à 8 h UTC (secours à 14 h UTC).
 - Notifications push : clé REST OneSignal en place (reste la clé APNs d'Apple).
-- Guide et script pour votre Mac : `docs/MAC.md` et `scripts/setup-mac.sh`.
+- **Pas de Mac récent ? (MacBook Air 2015)** : construction dans le nuage avec Codemagic, sans Mac : `docs/CLOUD-BUILD.md` et `codemagic.yaml`. Si vous avez accès à un Mac récent : `docs/MAC.md` et `scripts/setup-mac.sh`.
 
 ## Pour voir où on en est à tout moment
 
