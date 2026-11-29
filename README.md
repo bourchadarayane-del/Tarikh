@@ -30,6 +30,14 @@ npm run test:e2e
 
 ## iOS (sur un Mac)
 
+Guide pas à pas pour débutant : [`docs/MAC.md`](docs/MAC.md). En une commande :
+
+```bash
+bash scripts/setup-mac.sh
+```
+
+Ou, si tout est déjà installé :
+
 ```bash
 ./scripts/build-ios.sh
 ```

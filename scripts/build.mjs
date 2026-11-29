@@ -115,7 +115,9 @@ const env = process.env;
 const config = {
   supabaseUrl: env.SUPABASE_URL || '',
   supabaseAnonKey: env.SUPABASE_ANON_KEY || '',
-  oneSignalAppId: env.ONESIGNAL_APP_ID || '',
+  // L'identifiant OneSignal n'est donné à l'appli qu'une fois les notifications push réellement prêtes (clé APNs ajoutée dans OneSignal) :
+  // sinon l'appli croirait que le push marche et supprimerait le rappel local quotidien. Activer avec PUSH_ENABLED=1.
+  oneSignalAppId: env.PUSH_ENABLED === '1' ? env.ONESIGNAL_APP_ID || '' : '',
   revenueCatIosKey: env.REVENUECAT_IOS_PUBLIC_KEY || '',
   siteUrl: (env.PUBLIC_SITE_URL || 'https://tarikh-topaz.vercel.app').replace(/\/$/, ''),
   version: JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version,
