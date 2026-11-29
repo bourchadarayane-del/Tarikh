@@ -7,6 +7,7 @@
 - Site en ligne : https://tarikh-topaz.vercel.app (accès public, 54 histoires longues dans 6 langues).
 - Base Supabase `tarikh` installée, **serveur connecté à la base** (clé `service_role` reconnue, projet correct).
 - **Génération de l'histoire du jour prête** : clé Anthropic et `CRON_SECRET` en place. Le cron tourne tout seul chaque jour à 8 h UTC (secours à 14 h UTC).
+- **L'app iPhone compile** (test gratuit de GitHub, sans compte Apple, vérifié le 29 novembre). Relançable à tout moment : dépôt GitHub > Actions > « Compilation iOS » > Run workflow.
 - Notifications push : clé REST OneSignal en place (reste la clé APNs d'Apple).
 - **Pas de Mac récent ? (MacBook Air 2015)** : construction dans le nuage avec Codemagic, sans Mac : `docs/CLOUD-BUILD.md` et `codemagic.yaml`. Si vous avez accès à un Mac récent : `docs/MAC.md` et `scripts/setup-mac.sh`.
 
