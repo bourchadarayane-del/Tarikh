@@ -23,10 +23,19 @@ export async function diagnose({ fetchImpl = fetch } = {}) {
     } catch { database = 'unreachable'; }
   }
 
+  // La clé serveur est TESTÉE auprès de Supabase : une clé présente mais refusée (fausse, révoquée, d'un autre projet) fait échouer le cron.
+  let serviceCheck = 'not_checked';
+  if (url && serviceKey) {
+    try {
+      const res = await fetchImpl(`${url}/rest/v1/cron_runs?select=date&limit=1`, { headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}` }, signal: AbortSignal.timeout(6000) });
+      serviceCheck = res.ok ? 'ok' : res.status === 401 || res.status === 403 ? 'rejected' : `http_${res.status}`;
+    } catch { serviceCheck = 'unreachable'; }
+  }
+
   const features = {
     site: { ok: !!process.env.PUBLIC_SITE_URL, need: ['PUBLIC_SITE_URL'].filter((n) => !process.env[n]) },
     database: {
-      ok: database === 'ok' && !!serviceKey && (!serviceRef || !projectRef || serviceRef === projectRef),
+      ok: database === 'ok' && !!serviceKey && serviceCheck === 'ok' && (!serviceRef || !projectRef || serviceRef === projectRef),
       need: [
         ...['SUPABASE_URL', 'SUPABASE_ANON_KEY'].filter((n) => !process.env[n]),
         ...(serviceKey ? [] : ['SUPABASE_SERVICE_ROLE_KEY']),
@@ -34,6 +43,8 @@ export async function diagnose({ fetchImpl = fetch } = {}) {
       problems: [
         ...(database !== 'ok' && database !== 'not_checked' ? [`base : ${database}`] : []),
         ...(serviceKey && serviceRef && projectRef && serviceRef !== projectRef ? ['la clé service_role appartient à un AUTRE projet Supabase : remplacez-la par celle du projet tarikh'] : []),
+        ...(serviceCheck === 'rejected' ? ['la clé service_role est REFUSÉE par Supabase (fausse, révoquée ou copiée d\'un autre projet) : recopiez-la depuis Supabase > Project Settings > API, projet tarikh'] : []),
+        ...(serviceCheck !== 'ok' && serviceCheck !== 'rejected' && serviceCheck !== 'not_checked' ? [`clé service_role : ${serviceCheck}`] : []),
       ],
     },
     daily_story_ai: { ok: !!process.env.ANTHROPIC_KEY && !!process.env.CRON_SECRET, need: ['ANTHROPIC_KEY', 'CRON_SECRET'].filter((n) => !process.env[n]) },
@@ -41,7 +52,7 @@ export async function diagnose({ fetchImpl = fetch } = {}) {
     payments_ios_revenuecat: { ok: !!(process.env.REVENUECAT_WEBHOOK_SECRET && process.env.REVENUECAT_SECRET_API_KEY), need: ['REVENUECAT_WEBHOOK_SECRET', 'REVENUECAT_SECRET_API_KEY'].filter((n) => !process.env[n]) },
     push_onesignal: { ok: !!(env('ONESIGNAL_REST_API_KEY', 'ONESIGNAL_REST_KEY') && process.env.ONESIGNAL_APP_ID), need: [...(env('ONESIGNAL_REST_API_KEY', 'ONESIGNAL_REST_KEY') ? [] : ['ONESIGNAL_REST_API_KEY']), ...(process.env.ONESIGNAL_APP_ID ? [] : ['ONESIGNAL_APP_ID'])] },
   };
-  return { ok: Object.values(features).every((f) => f.ok), database, supabase_project: projectRef, features };
+  return { ok: Object.values(features).every((f) => f.ok), database, service_key: serviceCheck, supabase_project: projectRef, features };
 }
 
 export function createHealth(deps = {}) {

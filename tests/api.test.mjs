@@ -214,6 +214,10 @@ test('Diagnostic /api/health : liste ce qui manque, détecte une clé d\'un autr
     process.env.SUPABASE_SERVICE_ROLE_KEY = jwt('newprojectref');
     const good = await diagnose({ fetchImpl: async () => ({ ok: true, status: 200 }) });
     assert.equal(good.features.database.ok, true); assert.equal(good.supabase_project, 'newprojectref');
+    // Clé présente et bien formée, mais refusée par Supabase : le diagnostic doit le dire.
+    const refused = await diagnose({ fetchImpl: async (u, o) => (/cron_runs/.test(u) ? { ok: false, status: 401 } : { ok: true, status: 200 }) });
+    assert.equal(refused.service_key, 'rejected'); assert.equal(refused.features.database.ok, false); assert.match(refused.features.database.problems.join(' '), /REFUSÉE/);
+    assert.equal(good.service_key, 'ok');
     const nosql = await diagnose({ fetchImpl: async () => ({ ok: false, status: 404 }) });
     assert.equal(nosql.database, 'schema_missing');
     assert.ok(!JSON.stringify(good).includes('anon-value') && !JSON.stringify(good).includes('oldprojectref'));
